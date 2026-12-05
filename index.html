@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Prospect Database</title>
+  <!-- My Recruits Prospect Database v4 — modeled on Camps & Combines -->
+
+  <style>
+    :root{
+      --shadow: 0 10px 24px rgba(0,0,0,.08);
+      --pagePad: 14px;
+      --accent: rgba(220, 38, 38, 0.9);
+      --bg: #f3f4f6;
+      --text: #111827;
+      --muted: #6b7280;
+      --tableMinW: 980px;
+    }
+    *{ box-sizing: border-box; }
+    html, body{
+      height: 100%; width: 100%;
+      background: var(--bg); color: var(--text); margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    }
+    body{ overflow-x: hidden; }
+
+    header{
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(243,244,246,.92);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid rgba(0,0,0,.06);
+    }
+    .wrap{
+      width: 100%; max-width: 1100px; margin: 0 auto; padding: 16px;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+    }
+    .brand{ display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px; padding:4px 0; }
+    .brand img{ height:56px; width:auto; display:block; object-fit:contain; }
+    h1{ margin:0; font-weight:900; letter-spacing:-0.02em; line-height:1.05; font-size:36px; }
+    .accentLine{ margin-top:8px; height:6px; width:min(680px,100%); border-radius:999px; background:var(--accent); }
+    @media (max-width:700px){
+      .brand img{ height:44px; } h1{ font-size:30px; } .accentLine{ height:5px; }
+    }
+
+    .controls{ display:grid; gap:10px; align-items:end; width:100%; margin-top:14px; }
+    .controls > *{ min-width:0; }
+    .controls label{ display:block; font-size:12px; color:var(--muted); font-weight:800; margin-bottom:6px; }
+    .controls input, .controls select{
+      width:100%; padding:10px 12px; border:1px solid rgba(0,0,0,.12); border-radius:14px;
+      background:#fff; font-size:14px; min-width:0; outline:none;
+    }
+    .controls input:focus, .controls select:focus{
+      border-color: rgba(220,38,38,.35); box-shadow: 0 0 0 4px rgba(220,38,38,.12);
+    }
+    @media (min-width:1100px){ .controls{ grid-template-columns: 2fr 170px 200px 170px; } }
+    @media (max-width:1099px){ .controls{ grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
+
+    .metaRow{ display:grid; grid-template-columns:1fr auto; gap:10px; margin-top:10px; align-items:center; width:100%; }
+    @media (max-width:700px){ .metaRow{ grid-template-columns:1fr; } .actionsRow{ justify-content:flex-start; } }
+    .meta{ display:flex; gap:10px; flex-wrap:wrap; font-size:12px; color:#555; }
+    .badge{
+      padding:8px 12px; border-radius:999px; background:#fff; border:1px solid rgba(0,0,0,.08);
+      box-shadow:0 8px 18px rgba(0,0,0,.06); font-weight:900;
+    }
+    .actionsRow{ display:inline-flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+    .viewToggle{
+      display:inline-flex; border:1px solid rgba(0,0,0,.12); border-radius:999px; overflow:hidden;
+      background:#fff; max-width:100%; box-shadow:0 8px 18px rgba(0,0,0,.06);
+    }
+    .viewToggle button{
+      border:0; background:transparent; padding:9px 14px; font-weight:900; font-size:12px;
+      cursor:pointer; color:#333; white-space:nowrap;
+    }
+    .viewToggle button.active{ background:#111; color:#fff; }
+    .resetBtn{
+      border:1px solid rgba(0,0,0,.12); background:#fff; padding:9px 14px; border-radius:14px;
+      font-weight:900; font-size:12px; cursor:pointer; white-space:nowrap; box-shadow:0 8px 18px rgba(0,0,0,.06);
+    }
+
+    main{
+      width:100%; max-width:100%; padding:var(--pagePad);
+      padding-left:max(var(--pagePad), env(safe-area-inset-left));
+      padding-right:max(var(--pagePad), env(safe-area-inset-right));
+      padding-bottom:70px;
+    }
+    .notice, .error{
+      width:100%; max-width:1100px; margin:12px auto 0; padding:12px 14px; border-radius:14px;
+      font-weight:900; box-shadow:var(--shadow);
+    }
+    .error{ background:#fff3f3; border:1px solid #ffd0d0; color:#7a0000; }
+    .notice{ background:#fffbea; border:1px solid #f5e1a4; color:#6b4e00; }
+
+    /* Cards */
+    .grid{ width:100%; max-width:1100px; margin:0 auto; display:grid; grid-template-columns:1fr; gap:12px; }
+    @media (min-width:800px){ .grid{ grid-template-columns:1fr 1fr; } }
+    .card{ background:#fff; border:1px solid rgba(0,0,0,.08); border-radius:18px; box-shadow:var(--shadow); padding:14px; width:100%; }
+    .row1{ display:flex; justify-content:space-between; gap:10px; align-items:start; }
+    .left{ min-width:0; }
+    .title{ font-size:17px; font-weight:900; margin:0 0 6px; line-height:1.2; word-break:break-word; }
+    .sub{ font-size:13px; color:#374151; margin:0; font-weight:700; }
+    .stamp{
+      display:inline-flex; flex-direction:column; align-items:flex-end; gap:4px; padding:10px 12px;
+      border-radius:14px; border:1px solid rgba(0,0,0,.08); background:#fbfbfb; min-width:96px; flex:0 0 auto;
+    }
+    .stampTop{ font-weight:900; font-size:14px; line-height:1.1; text-align:right; }
+    .stampBot{ font-size:12px; color:#6b7280; font-weight:900; letter-spacing:.02em; text-align:right; }
+    .chips{ display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+    .chip{
+      font-size:12px; padding:6px 10px; border-radius:999px; background:#f6f6f6;
+      border:1px solid rgba(0,0,0,.06); white-space:nowrap; font-weight:800; color:#374151;
+    }
+    .actions{ margin-top:10px; display:flex; gap:10px; flex-wrap:wrap; }
+    .btn{
+      display:inline-flex; justify-content:center; align-items:center; padding:10px 14px; border-radius:14px;
+      border:1px solid rgba(0,0,0,.12); background:#111; text-decoration:none; color:#fff; font-weight:900; font-size:14px;
+    }
+    .btn.secondary{ background:#fff; color:#111; }
+    .btn:hover{ color:#fff; opacity:.9; }
+    .btn.secondary:hover{ color:rgba(220,38,38,.95); }
+
+    /* Table */
+    .tableOuter{ width:100%; max-width:100%; }
+    .tableWrap{ width:100%; max-width:1100px; margin:0 auto; }
+    .tableScroll{
+      background:#fff; border:1px solid rgba(0,0,0,.08); border-radius:18px; box-shadow:var(--shadow);
+      overflow:auto; -webkit-overflow-scrolling:touch; width:100%; max-width:100%;
+      touch-action:pan-x pan-y; overscroll-behavior:contain; max-height:min(72vh, 720px);
+    }
+    @media (max-width:700px){ .tableScroll{ max-height:min(75vh, 700px); } }
+    table{ width:100%; min-width:var(--tableMinW); border-collapse:separate; border-spacing:0; }
+    th, td{ padding:12px; border-bottom:1px solid rgba(0,0,0,.06); font-size:13px; vertical-align:top; }
+    thead th{
+      position:sticky; top:0; z-index:11; background:#fbfbfb; border-bottom:1px solid rgba(0,0,0,.08);
+      text-align:left; font-size:12px; color:#374151; user-select:none; white-space:nowrap; font-weight:900;
+    }
+    thead th.sortable{ cursor:pointer; }
+    thead th .sort{ font-weight:900; margin-left:6px; opacity:.6; font-size:12px; }
+    tr:hover td{ background:#fcfcfc; }
+    td.nameCell{ font-weight:900; }
+
+    a{ color:inherit; font-weight:900; }
+    a:hover{ color:rgba(220,38,38,.95); }
+    .hidden{ display:none !important; }
+    .empty{
+      width:100%; max-width:1100px; margin:14px auto 0; padding:14px; background:#fff;
+      border:1px solid rgba(0,0,0,.08); border-radius:18px; box-shadow:var(--shadow);
+      color:#374151; font-size:14px; font-weight:900;
+    }
+    #sentinel{ height:1px; width:100%; max-width:1100px; margin:0 auto; }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">
+        <img src="https://colleges.myrecruits.org/logo-black.png" alt="My Recruits" />
+        <div>
+          <h1>Prospect Database</h1>
+          <div class="accentLine"></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div>
+          <label for="q">Search</label>
+          <input id="q" placeholder="Name, school, position, state, phone..." />
+        </div>
+        <div>
+          <label for="year">Class</label>
+          <select id="year"><option value="">All</option></select>
+        </div>
+        <div>
+          <label for="pos">Position (POS1 or POS2)</label>
+          <select id="pos"><option value="">All</option></select>
+        </div>
+        <div id="stateWrap">
+          <label for="state">State</label>
+          <select id="state"><option value="">All</option></select>
+        </div>
+      </div>
+
+      <div class="metaRow">
+        <div class="meta">
+          <span class="badge" id="count">Loading…</span>
+          <span class="badge" id="sortLabel"></span>
+        </div>
+        <div class="actionsRow">
+          <button class="resetBtn" id="resetBtn" type="button">Reset</button>
+          <div class="viewToggle" role="group" aria-label="View mode">
+            <button id="btnCards" type="button">Cards</button>
+            <button id="btnTable" type="button">Table</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="notice" class="notice hidden"></div>
+    <div id="error" class="error hidden"></div>
+
+    <div class="grid" id="cards"></div>
+
+    <div class="tableOuter">
+      <div class="tableWrap hidden" id="tableWrap">
+        <div class="tableScroll" id="tableScroll">
+          <table>
+            <thead><tr id="headRow"></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="empty hidden" id="empty">No prospects match your filters.</div>
+    <div id="sentinel"></div>
+  </main>
+
+  <script>
+    /* =====================================================================
+       SETTINGS — the only part you ever need to touch
+       ===================================================================== */
+
+    // Paste the "Publish to web" CSV link for the DATABASE tab here.
+    // Leave as-is to preview with demo data.
+    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQiAvK1YsKEXBSk1C-1yqsd7KwdmkBBgza6O342kByWLuucyW1Ji55w7qA12N8S1YCXAFvLb_L8gtQR/pub?gid=190899808&single=true&output=csv";
+
+    // How many columns (left to right, as they appear in the sheet) are click-to-sort.
+    const SORTABLE_COUNT = 7;
+
+    // Columns that never show on the page, even if they are in the sheet.
+    const HIDE_COLUMNS = [];   // e.g. ["NOTES"] — phone numbers are intentionally shown
+
+    const PAGE_SIZE = 100;
+    const STORAGE_KEY_VIEW = "myrecruits_prospects_view";
+
+    /* Column rules (all automatic, based on header names in row 1):
+       - Columns show in the same order as the sheet.
+       - Header starting with "_" (e.g. "_Notes") = hidden from the public page.
+       - "X URL" / "HUDL URL" style column = hidden, and used as the link
+         target for the "X" / "HUDL" column next to it.
+       - X column with just a handle (@name) auto-links to x.com/name.
+       - Any cell that is already a full URL becomes a clickable link.          */
+
+    /* ===================================================================== */
+
+    const ALIASES = {
+      YEAR:   ["YEAR","CLASS","CLASS OF","GRAD YEAR","GRADUATION YEAR","GRAD","YR"],
+      POS1:   ["POS1","POS 1","POSITION 1","PRIMARY POSITION","PRIMARY POS","POSITION"],
+      POS2:   ["POS2","POS 2","POSITION 2","SECONDARY POSITION","SECONDARY POS"],
+      NAME:   ["NAME","ATHLETE","ATHLETE NAME","PROSPECT","PLAYER","FULL NAME"],
+      FIRST:  ["FNAME","FIRST","FIRST NAME"],
+      LAST:   ["LNAME","LAST","LAST NAME"],
+      SCHOOL: ["SCHOOL","HIGH SCHOOL","HS","SCHOOL NAME","PROGRAM","SCHOOL/PROGRAM"],
+      STATE:  ["STATE","ST"],
+      X:      ["X","X PROFILE","X/TWITTER","TWITTER","TWITTER/X","X HANDLE","TWITTER HANDLE"],
+      HUDL:   ["HUDL","HUDL LINK","HUDL PROFILE","FILM","HIGHLIGHTS"],
+      PHONE:  ["PHONE#","PHONE","PHONE #","CELL","ATHLETE PHONE","ATHLETE PHONE #"]
+    };
+
+    const els = {
+      q: document.getElementById("q"),
+      year: document.getElementById("year"),
+      pos: document.getElementById("pos"),
+      state: document.getElementById("state"),
+      stateWrap: document.getElementById("stateWrap"),
+      count: document.getElementById("count"),
+      sortLabel: document.getElementById("sortLabel"),
+      cards: document.getElementById("cards"),
+      headRow: document.getElementById("headRow"),
+      rows: document.getElementById("rows"),
+      tableWrap: document.getElementById("tableWrap"),
+      tableScroll: document.getElementById("tableScroll"),
+      btnCards: document.getElementById("btnCards"),
+      btnTable: document.getElementById("btnTable"),
+      resetBtn: document.getElementById("resetBtn"),
+      sentinel: document.getElementById("sentinel"),
+      empty: document.getElementById("empty"),
+      error: document.getElementById("error"),
+      notice: document.getElementById("notice"),
+    };
+
+    let cols = [];        // visible columns: {i, label, key, linkFrom}
+    let role = {};        // role -> column index in raw row
+    let all = [];
+    let filtered = [];
+    let visibleLimit = PAGE_SIZE;
+    let sortCol = null;   // null = default sort (Year, POS1, POS2)
+    let sortDir = "asc";
+
+    init().catch(showFatal);
+
+    async function init() {
+      let csv;
+      if (!CSV_URL || CSV_URL.includes("PASTE_")) {
+        csv = DEMO_CSV;
+        els.notice.textContent = "Preview mode: showing demo data. Paste your published CSV link into CSV_URL to go live.";
+        els.notice.classList.remove("hidden");
+      } else {
+        const bust = (CSV_URL.includes("?") ? "&" : "?") + "t=" + Date.now();
+        csv = await fetch(CSV_URL + bust, { cache: "no-store" }).then(r => {
+          if (!r.ok) throw new Error("Could not load the sheet (" + r.status + "). Check that the Database tab is published to the web as CSV.");
+          return r.text();
+        });
+      }
+
+      const parsed = parseCsv(csv);
+      setupColumns(parsed.headers);
+
+      all = parsed.rows
+        .map(r => parsed.headers.map((_, i) => { const v = String(r[i] ?? "").trim(); return /^[-–—]$/.test(v) ? "" : v; }))
+        .filter(r => r.some(v => v !== ""));
+
+      hydrateFilters();
+      buildHead();
+      wire();
+      restoreView();
+      setupInfiniteScroll();
+      updateSortIndicators();
+      render({ reset: true });
+    }
+
+    /* ---------------- Columns ---------------- */
+
+    function norm(h){ return String(h || "").trim().toUpperCase().replace(/\s+/g, " "); }
+
+    function setupColumns(headers) {
+      const H = headers.map(norm);
+
+      // roles
+      for (const [k, list] of Object.entries(ALIASES)) {
+        role[k] = H.findIndex(h => list.includes(h));
+      }
+      if (role.X < 0) role.X = H.findIndex(h => /\bX\b|TWITTER/.test(h) && !/URL|LINK/.test(h));
+      if (role.HUDL < 0) role.HUDL = H.findIndex(h => h.includes("HUDL") && !/URL$/.test(h));
+
+      // companion link columns ("X URL", "HUDL URL", "X LINK" ...)
+      const companion = {}; // display index -> url index
+      const hiddenIdx = new Set();
+      H.forEach((h, i) => {
+        if (h.startsWith("_") || HIDE_COLUMNS.includes(h)) { hiddenIdx.add(i); return; }
+        const m = h.match(/^(.*?)\s*(URL|LINK)$/);
+        if (!m || !m[1]) return;
+        const base = m[1].trim();
+        const target = H.findIndex((x, j) => j !== i && (x === base || (base === "X" && j === role.X) || (base.includes("TWITTER") && j === role.X) || (base.includes("HUDL") && j === role.HUDL)));
+        if (target >= 0) { companion[target] = i; hiddenIdx.add(i); }
+      });
+
+      cols = headers
+        .map((label, i) => ({ i, label: label || "", linkFrom: companion[i] ?? null }))
+        .filter(c => !hiddenIdx.has(c.i) && c.label !== "");
+      cols.forEach((c, n) => { c.sortable = n < SORTABLE_COUNT; });
+
+      if (role.STATE < 0) els.stateWrap.classList.add("hidden");
+    }
+
+    function buildHead() {
+      els.headRow.innerHTML = cols.map(c =>
+        `<th data-i="${c.i}" class="${c.sortable ? "sortable" : ""}">${escapeHtml(c.label)}${c.sortable ? ' <span class="sort"></span>' : ""}</th>`
+      ).join("");
+    }
+
+    /* ---------------- Links ---------------- */
+
+    function isUrl(s){ return /^https?:\/\//i.test(s) || /^(www\.)?(x|twitter|hudl)\.com\//i.test(s); }
+    function fixUrl(s){ return /^https?:\/\//i.test(s) ? s : "https://" + s; }
+
+    function linkFor(row, colIdx) {
+      const c = cols.find(x => x.i === colIdx);
+      const text = row[colIdx] || "";
+      if (c && c.linkFrom != null && row[c.linkFrom]) return fixUrl(row[c.linkFrom]);
+      if (!text) return null;
+      if (colIdx === role.PHONE) return telLink(text);
+      if (isUrl(text)) return fixUrl(text);
+      if (colIdx === role.X) {
+        const handle = text.replace(/^@/, "").replace(/\s+/g, "");
+        if (/^[A-Za-z0-9_]{1,15}$/.test(handle)) return "https://x.com/" + handle;
+      }
+      return null;
+    }
+
+    function telLink(t) {
+      let d = String(t).replace(/\D/g, "");
+      if (d.length === 11 && d[0] === "1") d = d.slice(1);
+      return d.length === 10 ? "tel:+1" + d : null;
+    }
+
+    // Full URLs in the sheet display short: @handle for X, HUDL / QWIKCUT / YOUTUBE for film
+    function shortLabel(colIdx, text, href) {
+      if (!isUrl(text)) return text || "Open";
+      const u = String(href || text);
+      if (colIdx === role.X) {
+        const m = u.match(/(?:x|twitter)\.com\/(?:#!\/)?@?([A-Za-z0-9_]{1,15})/i);
+        return m ? "@" + m[1] : "X Profile";
+      }
+      if (/hudl\./i.test(u)) return "HUDL";
+      if (/qwikcut/i.test(u)) return "QWIKCUT";
+      if (/youtu\.?be/i.test(u)) return "YOUTUBE";
+      if (colIdx === role.HUDL) return "FILM";
+      return "Link";
+    }
+
+    function cellHtml(row, colIdx) {
+      const text = row[colIdx] || "";
+      const href = linkFor(row, colIdx);
+      if (href) return `<a href="${escapeAttr(href)}" title="${escapeAttr(href)}" ${href.startsWith("tel:") ? "" : 'target="_blank" rel="noopener"'}>${escapeHtml(shortLabel(colIdx, text, href))}</a>`;
+      return escapeHtml(text);
+    }
+
+    /* ---------------- Helpers for roles ---------------- */
+
+    const get = (r, k) => (role[k] >= 0 ? (r[role[k]] || "") : "");
+    function nameOf(r){
+      const n = get(r, "NAME");
+      if (n) return n;
+      return [get(r, "FIRST"), get(r, "LAST")].filter(Boolean).join(" ");
+    }
+
+    function positionsOf(r){
+      return [get(r,"POS1"), get(r,"POS2")].join(",").split(/[,\/]/).map(x => x.trim().toUpperCase()).filter(Boolean);
+    }
+
+    /* ---------------- Filters ---------------- */
+
+    function hydrateFilters() {
+      const years = new Set(), pos = new Set(), states = new Set();
+      all.forEach(r => {
+        if (get(r,"YEAR")) years.add(get(r,"YEAR"));
+        positionsOf(r).forEach(p => pos.add(p));
+        if (get(r,"STATE")) states.add(get(r,"STATE").toUpperCase());
+      });
+      setOptions(els.year, [...years].sort((a,b) => smartCompare(a,b)));
+      setOptions(els.pos, [...pos].sort());
+      setOptions(els.state, [...states].sort());
+    }
+
+    function setOptions(select, values) {
+      select.innerHTML = `<option value="">All</option>` + values.map(v => `<option>${escapeHtml(v)}</option>`).join("");
+    }
+
+    /* ---------------- Render ---------------- */
+
+    function render({ reset }) {
+      if (reset) visibleLimit = PAGE_SIZE;
+      const q = (els.q.value || "").trim().toLowerCase();
+      const y = els.year.value, p = els.pos.value, s = els.state.value;
+
+      filtered = all.filter(r => {
+        if (y && get(r,"YEAR") !== y) return false;
+        if (p && !positionsOf(r).includes(p)) return false;
+        if (s && get(r,"STATE").toUpperCase() !== s) return false;
+        if (q && !cols.map(c => r[c.i]).join(" ").toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      sortRows(filtered);
+      paint();
+    }
+
+    function paint() {
+      const slice = filtered.slice(0, visibleLimit);
+      els.count.textContent = `Showing ${slice.length} of ${filtered.length} prospect(s)`;
+      els.empty.classList.toggle("hidden", filtered.length !== 0);
+      renderCards(slice);
+      renderTable(slice);
+    }
+
+    function renderTable(rows) {
+      els.rows.innerHTML = rows.map(r =>
+        `<tr>${cols.map(c => `<td class="${[role.NAME, role.FIRST, role.LAST].includes(c.i) ? "nameCell" : ""}">${cellHtml(r, c.i)}</td>`).join("")}</tr>`
+      ).join("");
+    }
+
+    function renderCards(rows) {
+      const used = new Set([role.NAME, role.FIRST, role.LAST, role.SCHOOL, role.YEAR, role.POS1, role.POS2, role.X, role.HUDL, role.PHONE]);
+      els.cards.innerHTML = rows.map(r => {
+        const posLine = [get(r,"POS1"), get(r,"POS2")].filter(Boolean).join(" / ");
+        const sub = [get(r,"SCHOOL"), role.STATE >= 0 ? get(r,"STATE") : ""].filter(Boolean).join(", ");
+        const chips = cols
+          .filter(c => !used.has(c.i) && c.i !== role.STATE && r[c.i])
+          .map(c => {
+            const href = linkFor(r, c.i);
+            const val = href ? `<a href="${escapeAttr(href)}" target="_blank" rel="noopener">${escapeHtml(r[c.i])}</a>` : escapeHtml(r[c.i]);
+            return `<span class="chip">${escapeHtml(c.label)}: ${val}</span>`;
+          }).join("");
+
+        const xHref = role.X >= 0 ? linkFor(r, role.X) : null;
+        const hHref = role.HUDL >= 0 ? linkFor(r, role.HUDL) : null;
+        const tHref = role.PHONE >= 0 ? linkFor(r, role.PHONE) : null;
+        const btns = [
+          hHref ? `<a class="btn" href="${escapeAttr(hHref)}" target="_blank" rel="noopener">${escapeHtml(filmLabel(get(r,"HUDL") + " " + hHref))}</a>` : "",
+          xHref ? `<a class="btn secondary" href="${escapeAttr(xHref)}" target="_blank" rel="noopener">X Profile</a>` : "",
+          tHref ? `<a class="btn secondary" href="${escapeAttr(tHref)}">📞 ${escapeHtml(get(r,"PHONE"))}</a>` : "",
+        ].join("");
+
+        return `
+          <div class="card">
+            <div class="row1">
+              <div class="left">
+                <div class="title">${escapeHtml(nameOf(r))}</div>
+                <div class="sub">${escapeHtml(sub)}</div>
+              </div>
+              <div class="stamp">
+                <div class="stampTop">${/^\d{4}$/.test(get(r,"YEAR")) ? "Class of " + escapeHtml(get(r,"YEAR")) : escapeHtml(get(r,"YEAR"))}</div>
+                <div class="stampBot">${escapeHtml(posLine)}</div>
+              </div>
+            </div>
+            ${chips ? `<div class="chips">${chips}</div>` : ""}
+            ${btns ? `<div class="actions">${btns}</div>` : ""}
+          </div>`;
+      }).join("");
+    }
+
+    function filmLabel(t){
+      const k = String(t || "").toUpperCase();
+      if (k.includes("QWIK")) return "QwikCut Film";
+      if (k.includes("YOUTUBE") || k.includes("YOUTU.BE")) return "YouTube Film";
+      return "Hudl Film";
+    }
+
+    /* ---------------- Sorting ---------------- */
+
+    function sortRows(rows) {
+      const dir = sortDir === "desc" ? -1 : 1;
+      const tie = (a, b) => {
+        for (const k of ["YEAR","POS1","POS2"]) {
+          if (role[k] < 0) continue;
+          const c = smartCompare(get(a,k), get(b,k));
+          if (c) return c;
+        }
+        return smartCompare(nameOf(a), nameOf(b));
+      };
+      rows.sort((a, b) => {
+        if (sortCol == null) return tie(a, b);
+        const c = smartCompare(a[sortCol] || "", b[sortCol] || "");
+        return c ? c * dir : tie(a, b);
+      });
+    }
+
+    // numbers, heights (6'2"), weights (185 lbs) sort numerically; blanks go last
+    function smartCompare(a, b) {
+      a = String(a).trim(); b = String(b).trim();
+      if (!a && !b) return 0; if (!a) return 1; if (!b) return -1;
+      const na = toNum(a), nb = toNum(b);
+      if (na != null && nb != null) return na - nb;
+      return a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });
+    }
+    function toNum(s) {
+      const h = s.match(/^(\d)\s*['’\-]\s*(\d{1,2}(?:\.\d+)?)\s*(["”]|'')?$/);
+      if (h) return Number(h[1]) * 12 + Number(h[2]);
+      const n = s.replace(/[, ]|lbs?\.?$/gi, "");
+      return /^-?\d+(\.\d+)?$/.test(n) ? Number(n) : null;
+    }
+
+    function updateSortIndicators() {
+      els.headRow.querySelectorAll("th").forEach(th => {
+        const span = th.querySelector(".sort");
+        if (!span) return;
+        span.textContent = (sortCol != null && Number(th.dataset.i) === sortCol) ? (sortDir === "asc" ? "▲" : "▼") : "";
+      });
+      if (sortCol == null) {
+        els.sortLabel.textContent = "Sort: Class → POS1 → POS2";
+      } else {
+        const c = cols.find(x => x.i === sortCol);
+        els.sortLabel.textContent = `Sort: ${c ? c.label : ""} (${sortDir === "asc" ? "A→Z / Low→High" : "Z→A / High→Low"})`;
+      }
+    }
+
+    /* ---------------- Wiring ---------------- */
+
+    function wire() {
+      let t;
+      els.q.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => render({ reset: true }), 150); });
+      [els.year, els.pos, els.state].forEach(s => s.addEventListener("change", () => render({ reset: true })));
+
+      els.resetBtn.addEventListener("click", () => {
+        els.q.value = ""; els.year.value = ""; els.pos.value = ""; els.state.value = "";
+        sortCol = null; sortDir = "asc";
+        updateSortIndicators();
+        render({ reset: true });
+        els.tableScroll.scrollTop = 0;
+      });
+
+      els.headRow.addEventListener("click", e => {
+        const th = e.target.closest("th.sortable");
+        if (!th) return;
+        const i = Number(th.dataset.i);
+        if (sortCol === i) {
+          if (sortDir === "asc") sortDir = "desc";
+          else { sortCol = null; sortDir = "asc"; }   // 3rd click = back to default order
+        } else { sortCol = i; sortDir = "asc"; }
+        updateSortIndicators();
+        render({ reset: true });
+      });
+
+      els.btnCards.addEventListener("click", () => setView("cards"));
+      els.btnTable.addEventListener("click", () => setView("table"));
+    }
+
+    function restoreView() {
+      let saved = "";
+      try { saved = (localStorage.getItem(STORAGE_KEY_VIEW) || "").toLowerCase(); } catch {}
+      const mode = saved || (window.innerWidth < 700 ? "cards" : "table");
+      setView(mode, { persist: false });
+    }
+
+    function setView(mode, opts = { persist: true }) {
+      const m = mode === "table" ? "table" : "cards";
+      els.cards.classList.toggle("hidden", m !== "cards");
+      els.tableWrap.classList.toggle("hidden", m !== "table");
+      els.btnCards.classList.toggle("active", m === "cards");
+      els.btnTable.classList.toggle("active", m === "table");
+      if (opts.persist) { try { localStorage.setItem(STORAGE_KEY_VIEW, m); } catch {} }
+    }
+
+    function setupInfiniteScroll() {
+      const more = () => {
+        if (visibleLimit < filtered.length) { visibleLimit += PAGE_SIZE; paint(); }
+      };
+      new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) more(); }, { rootMargin: "600px" }).observe(els.sentinel);
+      els.tableScroll.addEventListener("scroll", () => {
+        const s = els.tableScroll;
+        if (s.scrollTop + s.clientHeight > s.scrollHeight - 300) more();
+      });
+    }
+
+    /* ---------------- Utils ---------------- */
+
+    function parseCsv(text) {
+      const rows = []; let cur = []; let field = ""; let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i], next = text[i + 1];
+        if (c === '"' && inQuotes && next === '"') { field += '"'; i++; continue; }
+        if (c === '"') { inQuotes = !inQuotes; continue; }
+        if (!inQuotes && c === ",") { cur.push(field); field = ""; continue; }
+        if (!inQuotes && (c === "\n" || c === "\r")) {
+          if (c === "\r" && next === "\n") i++;
+          cur.push(field); field = "";
+          if (cur.length > 1 || cur[0] !== "") rows.push(cur);
+          cur = []; continue;
+        }
+        field += c;
+      }
+      cur.push(field);
+      if (cur.length > 1 || cur[0] !== "") rows.push(cur);
+      const headers = (rows.shift() || []).map(h => String(h || "").trim());
+      return { headers, rows };
+    }
+
+    function escapeHtml(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+    function escapeAttr(s){ return escapeHtml(s); }
+
+    function showFatal(err) {
+      els.error.textContent = String(err && err.message ? err.message : err);
+      els.error.classList.remove("hidden");
+      els.count.textContent = "Error";
+    }
+
+    /* Demo data (fictional) — only used until CSV_URL is set */
+    const DEMO_CSV = `Year,POS1,POS2,Name,School,State,Ht/Wt,X,X URL,Hudl,Hudl URL
+2027,QB,,Demo Player One,Sample HS,AZ,"6'2"" / 195",@demoqb1,,Hudl,https://www.hudl.com/
+2026,OL,DL,Demo Player Two,Example Prep,TX,"6'5"" / 290",@demo_ol2,,Hudl,https://www.hudl.com/
+2026,WR,DB,Demo Player Three,Test Academy,AZ,"5'11"" / 175",@demowr3,,Hudl,https://www.hudl.com/
+2027,LB,RB,Demo Player Four,Placeholder HS,CA,"6'1"" / 215",@demolb4,,Hudl,https://www.hudl.com/
+2026,DB,WR,Demo Player Five,Mock Valley HS,NV,"6'0"" / 180",@demodb5,,Hudl,https://www.hudl.com/
+2028,QB,ATH,Demo Player Six,Sample HS,AZ,"6'0"" / 170",@demoqb6,,Hudl,https://www.hudl.com/`;
+  </script>
+</body>
+</html>
