@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Prospect Database</title>
-  <!-- My Recruits Prospect Database v7 — modeled on Camps & Combines -->
+  <!-- My Recruits Prospect Database v8 — modeled on Camps & Combines -->
 
   <style>
     :root{
@@ -125,9 +125,8 @@
     .tableScroll{
       background:#fff; border:1px solid rgba(0,0,0,.08); border-radius:18px; box-shadow:var(--shadow);
       overflow:auto; -webkit-overflow-scrolling:touch; width:100%; max-width:100%;
-      touch-action:pan-x pan-y; overscroll-behavior:contain; max-height:min(72vh, 720px);
+      touch-action:pan-x pan-y; overscroll-behavior:contain; max-height:75vh; /* JS resizes to fill the window */
     }
-    @media (max-width:700px){ .tableScroll{ max-height:min(75vh, 700px); } }
     table{ width:100%; min-width:var(--tableMinW); border-collapse:separate; border-spacing:0; }
     th, td{ padding:12px; border-bottom:1px solid rgba(0,0,0,.06); font-size:13px; vertical-align:top; }
     thead th{
@@ -336,6 +335,7 @@
       buildHead();
       wire();
       restoreView();
+      sizeTable();
       setupInfiniteScroll();
       updateSortIndicators();
       render({ reset: true });
@@ -666,10 +666,19 @@
       const m = mode === "table" ? "table" : "cards";
       els.cards.classList.toggle("hidden", m !== "cards");
       els.tableWrap.classList.toggle("hidden", m !== "table");
+      if (m === "table") sizeTable();
       els.btnCards.classList.toggle("active", m === "cards");
       els.btnTable.classList.toggle("active", m === "table");
       if (opts.persist) { try { localStorage.setItem(STORAGE_KEY_VIEW, m); } catch {} }
     }
+
+    // Table box fills all space below the header (grows with the window/iframe)
+    function sizeTable() {
+      const head = document.querySelector("header");
+      const room = window.innerHeight - (head ? head.offsetHeight : 0) - 32;
+      els.tableScroll.style.maxHeight = Math.max(420, room) + "px";
+    }
+    window.addEventListener("resize", sizeTable);
 
     function setupInfiniteScroll() {
       const more = () => {
