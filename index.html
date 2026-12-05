@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Prospect Database</title>
-  <!-- My Recruits Prospect Database v10 — modeled on Camps & Combines -->
+  <!-- My Recruits Prospect Database v11 — modeled on Camps & Combines -->
 
   <style>
     :root{
@@ -139,6 +139,15 @@
     td.nameCell{ font-weight:900; }
     td.nowrap{ white-space:nowrap; }
     .filmLogo{ height:19px; width:auto; display:block; }
+    /* Call-or-Text chooser */
+    #contactMenu{ position:fixed; z-index:9999; display:none; background:#fff; border:1px solid rgba(0,0,0,.12); border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.18); padding:8px; min-width:200px; font-family:inherit; }
+    #contactMenu.open{ display:block; }
+    #contactMenu .cmNum{ font-size:12px; color:#666; padding:4px 10px 8px; text-align:center; }
+    #contactMenu a{ display:flex; align-items:center; gap:10px; padding:11px 14px; border-radius:10px; color:#111; font-weight:600; text-decoration:none; font-size:15px; }
+    #contactMenu a:hover{ background:rgba(220,38,38,.08); color:rgba(220,38,38,.95); }
+    #contactMenu button{ width:100%; margin-top:4px; padding:9px; border:0; border-radius:10px; background:#f2f2f2; font-weight:600; cursor:pointer; font-family:inherit; }
+    #contactBackdrop{ position:fixed; inset:0; z-index:9998; display:none; background:rgba(0,0,0,.15); }
+    #contactBackdrop.open{ display:block; }
     a.filmLink{ display:inline-flex; align-items:center; margin:-2px 0 -3px; }
     a.filmLink:hover{ opacity:.75; }
     .xLink{ display:inline-flex; align-items:center; gap:8px; }
@@ -479,6 +488,9 @@
       if (href && colIdx === role.X) {
         return `<a href="${escapeAttr(href)}" title="${escapeAttr(href)}" target="_blank" rel="noopener">${xHtml(href, text)}</a>`;
       }
+      if (href && href.startsWith("tel:")) {
+        return `<a class="phoneLink" href="${escapeAttr(href)}" data-num="${escapeAttr(text)}">${escapeHtml(text)}</a>`;
+      }
       if (href) return `<a href="${escapeAttr(href)}" title="${escapeAttr(href)}" ${href.startsWith("tel:") ? "" : 'target="_blank" rel="noopener"'}>${escapeHtml(shortLabel(colIdx, text, href))}</a>`;
       return escapeHtml(text);
     }
@@ -578,7 +590,7 @@
             ? `<a class="btn logoBtn" href="${escapeAttr(hHref)}" target="_blank" rel="noopener" aria-label="Highlights">${filmLogoHtml(hHref, get(r,"HUDL"))}</a>`
             : `<a class="btn" href="${escapeAttr(hHref)}" target="_blank" rel="noopener">Highlights</a>`) : "",
           xHref ? `<a class="btn secondary" href="${escapeAttr(xHref)}" target="_blank" rel="noopener">${xHtml(xHref, get(r,"X"))}</a>` : "",
-          tHref ? `<a class="btn secondary" href="${escapeAttr(tHref)}">📞 ${escapeHtml(get(r,"PHONE"))}</a>` : "",
+          tHref ? `<a class="btn secondary phoneLink" href="${escapeAttr(tHref)}" data-num="${escapeAttr(get(r,"PHONE"))}">📞 ${escapeHtml(get(r,"PHONE"))}</a>` : "",
         ].join("");
 
         return `
@@ -763,5 +775,44 @@
 2026,DB,WR,Demo Player Five,Mock Valley HS,NV,"6'0"" / 180",@demodb5,,Hudl,https://www.hudl.com/
 2028,QB,ATH,Demo Player Six,Sample HS,AZ,"6'0"" / 170",@demoqb6,,Hudl,https://www.hudl.com/`;
   </script>
+<div id="contactBackdrop"></div>
+<div id="contactMenu" role="dialog" aria-label="Call or text">
+  <div class="cmNum"></div>
+  <a id="cmCall" href="#">📞 Call</a>
+  <a id="cmText" href="#">💬 Text</a>
+  <button type="button" id="cmCancel">Cancel</button>
+</div>
+<script>
+  // One phone button -> pop-up asking Call or Text
+  (function(){
+    const menu = document.getElementById("contactMenu");
+    const back = document.getElementById("contactBackdrop");
+    const call = document.getElementById("cmCall");
+    const text = document.getElementById("cmText");
+    const num  = menu.querySelector(".cmNum");
+    function close(){ menu.classList.remove("open"); back.classList.remove("open"); }
+    document.addEventListener("click", function(e){
+      const a = e.target.closest("a.phoneLink");
+      if (!a) return;
+      e.preventDefault();
+      const tel = a.getAttribute("href");
+      call.href = tel;
+      text.href = tel.replace(/^tel:/, "sms:");
+      num.textContent = a.dataset.num || tel.replace(/^tel:\+1/, "");
+      menu.classList.add("open"); back.classList.add("open");
+      const r = a.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
+      let left = Math.min(Math.max(8, r.left + r.width/2 - mw/2), window.innerWidth - mw - 8);
+      let top = r.bottom + 6;
+      if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 6);
+      menu.style.left = left + "px"; menu.style.top = top + "px";
+    });
+    call.addEventListener("click", close);
+    text.addEventListener("click", close);
+    back.addEventListener("click", close);
+    document.getElementById("cmCancel").addEventListener("click", close);
+    document.addEventListener("keydown", function(e){ if (e.key === "Escape") close(); });
+    window.addEventListener("scroll", close, true);
+  })();
+</script>
 </body>
 </html>
