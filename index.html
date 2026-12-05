@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Prospect Database</title>
-  <!-- My Recruits Prospect Database v6 — modeled on Camps & Combines -->
+  <!-- My Recruits Prospect Database v7 — modeled on Camps & Combines -->
 
   <style>
     :root{
@@ -406,13 +406,13 @@
       return d.length === 10 ? "tel:+1" + d : null;
     }
 
-    // Full URLs in the sheet display short: @handle for X, HUDL / QWIKCUT / YOUTUBE for film
+    // Full URLs in the sheet display short: handle (no @) for X, HUDL / QWIKCUT / YOUTUBE for film
     function shortLabel(colIdx, text, href) {
       if (!isUrl(text)) return text || "Open";
       const u = String(href || text);
       if (colIdx === role.X) {
         const m = u.match(/(?:x|twitter)\.com\/(?:#!\/)?@?([A-Za-z0-9_]{1,15})/i);
-        return m ? "@" + m[1] : "X Profile";
+        return m ? m[1] : "X Profile";
       }
       if (/hudl\./i.test(u)) return "HUDL";
       if (/qwikcut/i.test(u)) return "QWIKCUT";
@@ -437,7 +437,7 @@
     }
 
     function xHtml(href, text) {
-      const handle = shortLabel(role.X, text, href);
+      const handle = String(shortLabel(role.X, text, href)).replace(/^@/, "");
       return X_STYLE === "icon" ? X_SVG : `<span class="xLink">${X_SVG}<span>${escapeHtml(handle)}</span></span>`;
     }
 
